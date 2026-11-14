@@ -624,8 +624,9 @@ function cheevo_highscore(cheevo_name, game_name, user_name, init_score, highsco
     screen = get_curr_screen()
     score = get_curr_score()
     
-    // Reset when returning to the title screen or on the name entry screen.
-    reset = never(screen == title_screen || screen == SCREEN_NAME_ENTRY)
+    // Reset when returning to the title screen, on the name entry screen, or on boot.
+    reset = never(screen == SCREEN_BOOT || screen == title_screen ||
+        screen == SCREEN_NAME_ENTRY)
     
     // Start when transitioning from the title screen to the first gameplay screen
     // and the highscore is still at its initial value.
@@ -665,14 +666,13 @@ function cheevo_hell_heaven()
     achievement(
         title = "Heaven and Heaven",
         description = "In \"Escape Hell,\" help 5 demons ascend to heaven in a single run.",
-        points = 10,
+        points = 5,
         trigger = reset && measured(goal),
         id = 649905,
         badge = "742541"
     )
 }
 
-// NOT WORKING - Collision detecting even if text box doesn't open.
 function cheevo_hell_angels()
 {
     screen = get_curr_screen()
@@ -728,6 +728,8 @@ function cheevo_truck_tracks()
     sands_clear = on_memory_change(screen, SCREEN_TRUCK_SANDS_STAGE, SCREEN_TRUCK_REPAIR)
     lava_clear = on_memory_change(screen, SCREEN_TRUCK_LAVA_STAGE, SCREEN_TRUCK_REPAIR)
     
+    reset = never(screen == SCREEN_BOOT)
+    
     goal = tally(
         6,
         once(beach_clear),
@@ -741,8 +743,8 @@ function cheevo_truck_tracks()
     achievement(
         title = "World Tour",
         description = "In \"Monster Truck Tour,\" clear all 6 tracks in a single session.",
-        points = 10,
-        trigger = measured(goal),
+        points = 5,
+        trigger = reset && measured(goal),
         id = 649907,
         badge = "742543"
     )
@@ -755,9 +757,11 @@ function cheevo_truck_no_repair()
     score = get_curr_score()
     target_score = 1000
     
-    // Reset if durability increases or the player is on the game's title, game over, or name entry screens.
+    // Reset if durability increases or the player is on the game's title, game over,
+    // or name entry screens, or on boot.
     reset = never(durability > prev(durability) || (screen == SCREEN_TRUCK_TITLE ||
-        screen == SCREEN_GAME_OVER || screen == SCREEN_NAME_ENTRY))
+        screen == SCREEN_GAME_OVER || screen == SCREEN_NAME_ENTRY ||
+        screen == SCREEN_BOOT))
     
     // Start when the arcade game is first booted up.
     start = once(on_memory_change(screen, SCREEN_TRUCK_TITLE, SCREEN_TRUCK_DEST))
@@ -772,44 +776,6 @@ function cheevo_truck_no_repair()
         trigger = reset && start && trigger_when(goal),
         id = 650244,
         badge = "742718"
-    )
-}
-
-function cheevo_monster_enemies()
-{
-    screen = get_curr_screen()
-    score = get_curr_score()
-    
-    // Score increases after the screen changes.
-    score_up = score == prev(score) + 50
-    cyan_beat = prior(screen) == SCREEN_MONSTER_CYAN && screen == SCREEN_MONSTER_VICTORY
-    magenta_beat = prior(screen) == SCREEN_MONSTER_MAGENTA && screen == SCREEN_MONSTER_VICTORY
-    yellow_beat = prior(screen) == SCREEN_MONSTER_YELLOW && screen == SCREEN_MONSTER_VICTORY
-    
-    // Reset when on the game's title, game over, or name entry screens.
-    reset = never(
-        screen == SCREEN_MONSTER_TITLE || screen == SCREEN_GAME_OVER ||
-        screen == SCREEN_NAME_ENTRY
-    )
-    
-    // Start when switching from the title screen to the main gameplay screen.
-    start = once(on_memory_change(screen, SCREEN_MONSTER_TITLE, SCREEN_MONSTER_STAGE))
-    
-    // Win once all 3 monster have been defeated at least once.
-    goal = tally(
-        3,
-        once(cyan_beat && score_up),
-        once(magenta_beat && score_up),
-        once(yellow_beat && score_up)
-    )
-    
-    achievement(
-        title = "CMYKiller",
-        description = "In \"M.O.N.S.T.E.R.,\" defeat all 3 unique boss monsters in a single run.",
-        points = 10,
-        trigger = reset && start && measured(goal),
-        id = 650377,
-        badge = "742846"
     )
 }
 
@@ -834,10 +800,48 @@ function cheevo_monster_fuel()
         title = "Fueled by Carbohydrates",
         description = format("In \"M.O.N.S.T.E.R.,\" maintain a fuel level of at least {0} for {1} seconds while dodging meteors.",
             target_value, target_sec),
-        points = 10,
+        points = 5,
         trigger = reset && measured(goal, format = "percent"),
         id = 650379,
         badge = "742848"
+    )
+}
+
+function cheevo_monster_enemies()
+{
+    screen = get_curr_screen()
+    score = get_curr_score()
+    
+    // Score increases after the screen changes.
+    score_up = score == prev(score) + 50
+    cyan_beat = prior(screen) == SCREEN_MONSTER_CYAN && screen == SCREEN_MONSTER_VICTORY
+    magenta_beat = prior(screen) == SCREEN_MONSTER_MAGENTA && screen == SCREEN_MONSTER_VICTORY
+    yellow_beat = prior(screen) == SCREEN_MONSTER_YELLOW && screen == SCREEN_MONSTER_VICTORY
+    
+    // Reset when on the game's title, game over, or name entry screens, or on boot.
+    reset = never(
+        screen == SCREEN_MONSTER_TITLE || screen == SCREEN_GAME_OVER ||
+        screen == SCREEN_NAME_ENTRY || screen == SCREEN_BOOT
+    )
+    
+    // Start when switching from the title screen to the main gameplay screen.
+    start = once(on_memory_change(screen, SCREEN_MONSTER_TITLE, SCREEN_MONSTER_STAGE))
+    
+    // Win once all 3 monster have been defeated at least once.
+    goal = tally(
+        3,
+        once(cyan_beat && score_up),
+        once(magenta_beat && score_up),
+        once(yellow_beat && score_up)
+    )
+    
+    achievement(
+        title = "CMYKiller",
+        description = "In \"M.O.N.S.T.E.R.,\" defeat all 3 unique boss monsters in a single run.",
+        points = 10,
+        trigger = reset && start && measured(goal),
+        id = 650377,
+        badge = "742846"
     )
 }
 
@@ -848,8 +852,9 @@ function cheevo_nessi_powerups()
     lv_jump = get_nessi_jump_up()
     lv_djump = get_nessi_djump_up()
     
-    // Reset if on the arcade game's title, game over, or name entry screen
-    reset = never(screen == SCREEN_NESSI_TITLE || screen == SCREEN_GAME_OVER || screen == SCREEN_NAME_ENTRY)
+    // Reset if on the arcade game's title, game over, or name entry screen, or on boot.
+    reset = never(screen == SCREEN_NESSI_TITLE || screen == SCREEN_GAME_OVER ||
+        screen == SCREEN_NAME_ENTRY || screen == SCREEN_BOOT)
     
     // Win once all 9 upgrades are purchased.
     goal = tally(9,
@@ -877,9 +882,10 @@ function cheevo_nessi_no_powerups()
     lives = get_nessi_lives()
     target_score = 1000
     
-    // Reset if on the arcade game's title, game over, or name entry screens OR if lives increase OR
-    // any power-up are obtained.
-    reset = never(screen == SCREEN_NESSI_TITLE || screen == SCREEN_GAME_OVER || screen == SCREEN_NAME_ENTRY ||
+    // Reset if on the arcade game's title, game over, or name entry screens,
+    // OR on boot, OR if lives increase, OR any power-up are obtained.
+    reset = never(screen == SCREEN_NESSI_TITLE || screen == SCREEN_GAME_OVER ||
+        screen == SCREEN_NAME_ENTRY || screen == SCREEN_BOOT ||
         lv_spd > 0 || lv_jump > 0 || lv_djump > 0 || prev(lives) < lives)
         
     start = once(on_memory_change(screen, SCREEN_NESSI_TITLE, SCREEN_NESSI_TURTLE))
@@ -905,7 +911,8 @@ function cheevo_mummy_quick_kills()
     adv_points = 20
     target_sec = 5
     
-    // Reset if not on the main game screen or the timer exceeds the target value (freeze during pause).
+    // Reset if not on the main game screen or the timer exceeds the target value
+    // (freeze during pause).
     reset = never(screen != SCREEN_MUMMY_STAGE ||
     (once(score == prev(score) + adv_points) &&
         repeated(target_sec * 60 + 1, fcount != prev(fcount) && get_pause_state() != 1)))
@@ -917,7 +924,7 @@ function cheevo_mummy_quick_kills()
     achievement(
         title = "Unrelenting Curse",
         description = "In \"Curse of the Mummy,\" quickly defeat 2 adventurers within 5 seconds of each other.",
-        points = 5,
+        points = 2,
         trigger = reset && start && trigger_when(goal),
         id = 650576,
         badge = "742857"
@@ -987,7 +994,6 @@ function cheevo_tokipon_collected(start_id, cheevo_name, rarity, points_awarded,
 {
     screen = get_curr_screen()
     
-        
     // Create an array with all the relevant Tokipon addresses. 
     tokipon_array = []
     for i in range(start_id, start_id + 7)
@@ -1059,8 +1065,8 @@ cheevo_highscore("Big Bully Beatdown", "M.O.N.S.T.E.R.", "Dustin", 681,
     get_monster_highscore(), SCREEN_MONSTER_TITLE, SCREEN_MONSTER_STAGE,
     650241, "742715"
 )
-cheevo_monster_enemies()
 cheevo_monster_fuel()
+cheevo_monster_enemies()
 
 // Nessi: Ocean Racer
 cheevo_highscore("Friend of Dorrie", "Nessi: Ocean Racer", "Tim", 435,
@@ -1105,7 +1111,7 @@ function lb_speedrun()
     
     leaderboard(
         title = "Afterlife Speedrun",
-        description = "In a single session, clear from a new game as fast as possible.",
+        description = "In a single session, from the start of a new game, finish the game as fast as possible.",
         start = begin, cancel = reset, submit = goal,
         value = always_true(), format = "FRAMES", lower_is_better = true,
         id = 176763
@@ -1118,17 +1124,42 @@ function lb_highscore(game_name, title_screen, first_screen, lb_id = 0)
     score = get_curr_score()
     
     // Reset on the game's title and name entry screens.
-    reset = screen == title_screen || screen == SCREEN_NAME_ENTRY
+    reset = screen == SCREEN_BOOT || screen == title_screen || screen == SCREEN_NAME_ENTRY
     
-    // Start once the game begins.
+    // Start once the arcade game begins.
     begin = once(on_memory_change(screen, title_screen, first_screen))
     
     // Submit on game over.
-    goal = screen == SCREEN_GAME_OVER
+    goal = screen == SCREEN_GAME_OVER && prev(screen) != SCREEN_GAME_OVER
     
     leaderboard(
         title = format("{0} - Highscore", game_name),
-        description = format("Highest score achieved in {0}.", game_name),
+        description = format("Highest score achieved in \"{0}.\"", game_name),
+        start = begin, cancel = reset, submit = goal,
+        value = score, format = "VALUE", lower_is_better = false,
+        id = lb_id
+    )
+}
+
+function lb_no_heal(game_name, action_capital, action_lower, health_mem,
+    title_screen, first_screen, lb_id = 0)
+{
+    screen = get_curr_screen()
+    
+    // Reset on the game's title and name entry screens.
+    reset = screen == SCREEN_BOOT || screen == title_screen || screen == SCREEN_NAME_ENTRY
+    
+    // Start once the arcade game begins.
+    begin = once(on_memory_change(screen, title_screen, first_screen))
+    
+    // Submit on game over or when healing.
+    goal = (screen == SCREEN_GAME_OVER && prev(screen) != SCREEN_GAME_OVER) ||
+        health_mem > prev(health_mem)
+        
+    leaderboard(
+        title = format("{0} - No {1} Highscore", game_name, action_capital),
+        description = format("Highest score achieved in \"{0}\" without {1} (submits on game over or when {1}).",
+            game_name, action_lower),
         start = begin, cancel = reset, submit = goal,
         value = get_curr_score(), format = "VALUE", lower_is_better = false,
         id = lb_id
@@ -1139,9 +1170,19 @@ function lb_highscore(game_name, title_screen, first_screen, lb_id = 0)
 lb_speedrun()
 
 lb_highscore("Escape Hell", SCREEN_HELL_TITLE, SCREEN_HELL_STAGE, 176764)
+
 lb_highscore("Monster Truck Tour", SCREEN_TRUCK_TITLE, SCREEN_TRUCK_DEST, 176765)
+lb_no_heal("Monster Truck Tour", "Repairing", "repairing", get_truck_durability(),
+    SCREEN_TRUCK_TITLE, SCREEN_TRUCK_DEST, 176964
+)
+
 lb_highscore("M.O.N.S.T.E.R", SCREEN_MONSTER_TITLE, SCREEN_MONSTER_STAGE, 176766)
+
 lb_highscore("Nessi: Ocean Racer", SCREEN_NESSI_TITLE, SCREEN_NESSI_TURTLE, 176767)
+lb_no_heal("Nessi: Ocean Racer", "Healing", "healing", get_nessi_lives(),
+    SCREEN_NESSI_TITLE, SCREEN_NESSI_TURTLE, 176963
+)
+
 lb_highscore("Curse of the Mummy", SCREEN_MUMMY_TITLE, SCREEN_MUMMY_STAGE, 176768)
 
 //----- Rich Presence -----
