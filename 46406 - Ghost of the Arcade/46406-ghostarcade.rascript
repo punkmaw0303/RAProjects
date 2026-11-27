@@ -635,7 +635,7 @@ function cheevo_highscore(cheevo_name, game_name, user_name, init_score, highsco
     
     // Win if the current score is higher than the highscore on the game over screen.
     // NOTE: If needed, check which screen the player comes from using the PLAY arrays.
-    goal = screen == SCREEN_GAME_OVER && score > init_score
+    goal = prev(screen) != SCREEN_GAME_OVER && screen == SCREEN_GAME_OVER && score > init_score
     
     achievement(
         title = cheevo_name,
@@ -719,25 +719,27 @@ function cheevo_hell_angels()
 function cheevo_truck_tracks()
 {
     screen = get_curr_screen()
+    pause_state = get_pause_state()
+    pause_changed = on_memory_change(pause_state, 0x19, 0x01)
     
     // Check when a track has been cleared.
-    beach_clear = on_memory_change(screen, SCREEN_TRUCK_BEACH_STAGE, SCREEN_TRUCK_REPAIR)
-    windy_clear = on_memory_change(screen, SCREEN_TRUCK_WINDY_STAGE, SCREEN_TRUCK_REPAIR)
-    ice_clear = on_memory_change(screen, SCREEN_TRUCK_ICE_STAGE, SCREEN_TRUCK_REPAIR)
-    night_clear = on_memory_change(screen, SCREEN_TRUCK_NIGHT_STAGE, SCREEN_TRUCK_REPAIR)
-    sands_clear = on_memory_change(screen, SCREEN_TRUCK_SANDS_STAGE, SCREEN_TRUCK_REPAIR)
-    lava_clear = on_memory_change(screen, SCREEN_TRUCK_LAVA_STAGE, SCREEN_TRUCK_REPAIR)
+    beach_clear = prior(screen) == SCREEN_TRUCK_BEACH_STAGE && screen == SCREEN_TRUCK_REPAIR
+    windy_clear = prior(screen) == SCREEN_TRUCK_WINDY_STAGE && screen == SCREEN_TRUCK_REPAIR
+    ice_clear = prior(screen) == SCREEN_TRUCK_ICE_STAGE && screen == SCREEN_TRUCK_REPAIR
+    night_clear = prior(screen) == SCREEN_TRUCK_NIGHT_STAGE && screen == SCREEN_TRUCK_REPAIR
+    sands_clear = prior(screen) == SCREEN_TRUCK_SANDS_STAGE && screen == SCREEN_TRUCK_REPAIR
+    lava_clear = prior(screen) == SCREEN_TRUCK_LAVA_STAGE && screen == SCREEN_TRUCK_REPAIR
     
     reset = never(screen == SCREEN_BOOT)
     
     goal = tally(
         6,
-        once(beach_clear),
-        once(windy_clear),
-        once(ice_clear),
-        once(night_clear),
-        once(sands_clear),
-        once(lava_clear)
+        once(pause_changed && beach_clear),
+        once(pause_changed && windy_clear),
+        once(pause_changed && ice_clear),
+        once(pause_changed && night_clear),
+        once(pause_changed && sands_clear),
+        once(pause_changed && lava_clear)
     )
     
     achievement(
@@ -1369,14 +1371,20 @@ function rp()
         "The ghost is haunting the main menu."
     )
     
-    // Default - Intro, arcade overworld, most convos, pause menu, Tokipon collection,
-    //           Tokipon machine
-    rich_presence_display("The {0} {1} • 🏆 {2}/5 • 🎟️{3} • 🦖 {4}/32",
+    // Intro, arcade overworld, most convos, pause menu, Tokipon collection, Tokipon machine
+    rich_presence_conditional_display(
+        screen == screen,
+        "The {0} {1} • 🏆 {2}/5 • 🎟️{3} • 🦖 {4}/32",
         rich_presence_lookup("MKid", screen, lookup_screen_mkid, "ghost"),
         rich_presence_lookup("ScrnTxt", screen, lookup_screen_text, "is haunting the arcade."),
         rich_presence_macro("Number", get_highscores_beaten()),
         rich_presence_macro("Number", get_tickets()),
         rich_presence_macro("Number", get_tokipon_obtained_unique())
+    )
+    
+    // Default - should not display at all.
+    rich_presence_display(
+        "The ghost is stuck in the arcade."
     )
 }
 
